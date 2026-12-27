@@ -23,6 +23,14 @@
 
 ---
 
+## 在线阅读与电子书下载
+
+- **GitBook 在线预览**：[https://m65omoi.github.io/SurviveTCUManual/](https://m65omoi.github.io/SurviveTCUManual/)（支持目录树、中文全文搜索与深浅色/护眼模式切换）
+- **PDF 电子书（A4 排版，含 81 项书签）**：[点击下载 SurviveTCUManual.pdf](https://m65omoi.github.io/SurviveTCUManual/downloads/SurviveTCUManual.pdf)
+- **EPUB 电子书（适配微信读书 / Apple Books / Kindle）**：[点击下载 SurviveTCUManual.epub](https://m65omoi.github.io/SurviveTCUManual/downloads/SurviveTCUManual.epub)
+
+---
+
 ## 目录导航
 
 完整目录见 [SUMMARY.md](SUMMARY.md)，也可以直接阅读单文件合订本 [COMPLETE_MANUAL.md](COMPLETE_MANUAL.md)。

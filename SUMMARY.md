@@ -1,6 +1,7 @@
 # Summary
 
 * [简介](README.md)
+* [参与贡献与说明](CONTRIBUTING.md)
 * [序与声明](00-preface/README.md)
 
 ## 一、立志篇

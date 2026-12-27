@@ -175,9 +175,10 @@ def parse_book_structure() -> List[Dict]:
                     {"title": title, "path": rel_path}
                 )
 
-    # Insert CONTRIBUTING.md right after README.md (just like SurviveSJTUManual.pdf includes 参与贡献 right after README)
+    # Insert CONTRIBUTING.md right after README.md if not already listed in SUMMARY.md
     front_chapters = parts[0]["chapters"]
-    if front_chapters and front_chapters[0]["path"] == "README.md":
+    has_contributing = any(c["path"] == "CONTRIBUTING.md" for c in front_chapters)
+    if front_chapters and front_chapters[0]["path"] == "README.md" and not has_contributing:
         front_chapters.insert(
             1, {"title": "参与贡献与说明", "path": "CONTRIBUTING.md"}
         )

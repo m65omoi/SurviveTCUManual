@@ -1,0 +1,23 @@
+{
+  "title": "天津城建大学生存手册（国内就业版）",
+  "author": "SurviveTCUManual 开源共建社区",
+  "description": "仿照《上海交通大学生存手册》编写的天津城建大学（TCU）本科生国内就业与校园生存指南",
+  "language": "zh-hans",
+  "gitbook": ">=3.2.3",
+  "plugins": [
+    "-lunr",
+    "-search",
+    "search-pro",
+    "katex"
+  ],
+  "styles": {
+    "website": "styles/website.css"
+  },
+  "links": {
+    "sidebar": {
+      "GitHub 开源仓库": "https://github.com/m65omoi/SurviveTCUManual",
+      "下载 PDF 电子书": "https://m65omoi.github.io/SurviveTCUManual/downloads/SurviveTCUManual.pdf",
+      "下载 EPUB 电子书": "https://m65omoi.github.io/SurviveTCUManual/downloads/SurviveTCUManual.epub"
+    }
+  }
+}
