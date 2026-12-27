@@ -856,118 +856,116 @@ def stamp_headers_footers_and_outline(
     page_map: Dict[str, int],
     first_body_page: int,
 ) -> None:
-    doc = pymupdf.open(pdf_in)
+    with pymupdf.open(pdf_in) as doc:
+        # Map each body page (1-based) to its active chapter title & part title
+        chapter_spans: List[Tuple[int, str, str]] = []
+        for part in parts:
+            for ch in part["chapters"]:
+                pg = page_map[ch["anchor"]]
+                chapter_spans.append((pg, part["part_title"], ch["display_title"]))
+        chapter_spans.sort(key=lambda x: x[0])
 
-    # Map each body page (1-based) to its active chapter title & part title
-    chapter_spans: List[Tuple[int, str, str]] = []
-    for part in parts:
-        for ch in part["chapters"]:
-            pg = page_map[ch["anchor"]]
-            chapter_spans.append((pg, part["part_title"], ch["display_title"]))
-    chapter_spans.sort(key=lambda x: x[0])
+        def lookup_header(page_1based: int) -> Tuple[str, str]:
+            active = chapter_spans[0]
+            for span in chapter_spans:
+                if span[0] <= page_1based:
+                    active = span
+                else:
+                    break
+            return active[1], active[2]
 
-    def lookup_header(page_1based: int) -> Tuple[str, str]:
-        active = chapter_spans[0]
-        for span in chapter_spans:
-            if span[0] <= page_1based:
-                active = span
-            else:
-                break
-        return active[1], active[2]
+        font_serif = pymupdf.Font(fontfile=FONT_PATH_SERIF)
+        font_sans = pymupdf.Font(fontfile=FONT_PATH_SANS)
 
-    font_serif = pymupdf.Font(fontfile=FONT_PATH_SERIF)
-    font_sans = pymupdf.Font(fontfile=FONT_PATH_SANS)
+        for idx in range(len(doc)):
+            page_num = idx + 1
+            if page_num == 1:
+                # Skip cover page
+                continue
+            page = doc[idx]
+            w, h = page.rect.width, page.rect.height
+            margin_x = 25 / 25.4 * 72.0  # 25mm in pt
 
-    for idx in range(len(doc)):
-        page_num = idx + 1
-        if page_num == 1:
-            # Skip cover page
-            continue
-        page = doc[idx]
-        w, h = page.rect.width, page.rect.height
-        margin_x = 25 / 25.4 * 72.0  # 25mm in pt
+            # Embed fonts on page once
+            page.insert_font(fontname="FSerif", fontbuffer=font_serif.buffer)
+            page.insert_font(fontname="FSans", fontbuffer=font_sans.buffer)
 
-        # Embed fonts on page once
-        page.insert_font(fontname="FSerif", fontbuffer=font_serif.buffer)
-        page.insert_font(fontname="FSans", fontbuffer=font_sans.buffer)
+            # Running header on body pages only (not TOC pages)
+            if page_num >= first_body_page:
+                part_title, ch_title = lookup_header(page_num)
+                y_hdr = 13.5 / 25.4 * 72.0
+                y_line = 16.0 / 25.4 * 72.0
 
-        # Running header on body pages only (not TOC pages)
-        if page_num >= first_body_page:
-            part_title, ch_title = lookup_header(page_num)
-            y_hdr = 13.5 / 25.4 * 72.0
-            y_line = 16.0 / 25.4 * 72.0
+                left_txt = "天津城建大学生存手册 · 国内就业版"
+                right_txt = f"{part_title}｜{ch_title}"
+                # Truncate overly long right header cleanly
+                if len(right_txt) > 30:
+                    right_txt = right_txt[:29] + "…"
 
-            left_txt = "天津城建大学生存手册 · 国内就业版"
-            right_txt = f"{part_title}｜{ch_title}"
-            # Truncate overly long right header cleanly
-            if len(right_txt) > 30:
-                right_txt = right_txt[:29] + "…"
+                page.insert_text(
+                    (margin_x, y_hdr),
+                    left_txt,
+                    fontname="FSans",
+                    fontsize=8.0,
+                    color=(0.46, 0.51, 0.48),
+                )
+                rw = font_sans.text_length(right_txt, fontsize=8.0)
+                page.insert_text(
+                    (w - margin_x - rw, y_hdr),
+                    right_txt,
+                    fontname="FSans",
+                    fontsize=8.0,
+                    color=(0.46, 0.51, 0.48),
+                )
+                page.draw_line(
+                    (margin_x, y_line),
+                    (w - margin_x, y_line),
+                    color=(0.82, 0.86, 0.83),
+                    width=0.5,
+                )
 
+            # Footer page number on TOC + body pages
+            y_ftr = h - (13.0 / 25.4 * 72.0)
+            pg_label = f"—  {page_num}  —"
+            pw = font_serif.text_length(pg_label, fontsize=9.0)
             page.insert_text(
-                (margin_x, y_hdr),
-                left_txt,
-                fontname="FSans",
-                fontsize=8.0,
-                color=(0.46, 0.51, 0.48),
-            )
-            rw = font_sans.text_length(right_txt, fontsize=8.0)
-            page.insert_text(
-                (w - margin_x - rw, y_hdr),
-                right_txt,
-                fontname="FSans",
-                fontsize=8.0,
-                color=(0.46, 0.51, 0.48),
-            )
-            page.draw_line(
-                (margin_x, y_line),
-                (w - margin_x, y_line),
-                color=(0.82, 0.86, 0.83),
-                width=0.5,
+                ((w - pw) / 2.0, y_ftr),
+                pg_label,
+                fontname="FSerif",
+                fontsize=9.0,
+                color=(0.38, 0.42, 0.40),
             )
 
-        # Footer page number on TOC + body pages
-        y_ftr = h - (13.0 / 25.4 * 72.0)
-        pg_label = f"—  {page_num}  —"
-        pw = font_serif.text_length(pg_label, fontsize=9.0)
-        page.insert_text(
-            ((w - pw) / 2.0, y_ftr),
-            pg_label,
-            fontname="FSerif",
-            fontsize=9.0,
-            color=(0.38, 0.42, 0.40),
+        # Build hierarchical PDF sidebar outline (bookmarks)
+        outline: List[List] = [
+            [1, "封面", 1],
+            [1, "目录", 2],
+        ]
+        for part in parts:
+            if not part["chapters"]:
+                continue
+            part_first_page = page_map[part["chapters"][0]["anchor"]]
+            outline.append([1, part["part_title"], part_first_page])
+            for ch in part["chapters"]:
+                ch_pg = page_map[ch["anchor"]]
+                outline.append([2, f"{ch['code']} {ch['display_title']}", ch_pg])
+                if part["part_num"] > 0:
+                    for sub in ch["subsections"]:
+                        outline.append([3, sub["title"], page_map[sub["anchor"]]])
+
+        doc.set_toc(outline)
+        doc.set_metadata(
+            {
+                "title": "天津城建大学生存手册（国内就业版）",
+                "author": "SurviveTCUManual 开源共建社区",
+                "subject": "天津城建大学本科生国内就业与校园生存指南",
+                "keywords": "天津城建大学,生存手册,国内就业,海河英才,京津冀,TCU",
+                "creator": "SurviveTCUManual Build Pipeline (Pandoc + Chrome + PyMuPDF)",
+            }
         )
 
-    # Build hierarchical PDF sidebar outline (bookmarks)
-    outline: List[List] = [
-        [1, "封面", 1],
-        [1, "目录", 2],
-    ]
-    for part in parts:
-        if not part["chapters"]:
-            continue
-        part_first_page = page_map[part["chapters"][0]["anchor"]]
-        outline.append([1, part["part_title"], part_first_page])
-        for ch in part["chapters"]:
-            ch_pg = page_map[ch["anchor"]]
-            outline.append([2, f"{ch['code']} {ch['display_title']}", ch_pg])
-            if part["part_num"] > 0:
-                for sub in ch["subsections"]:
-                    outline.append([3, sub["title"], page_map[sub["anchor"]]])
-
-    doc.set_toc(outline)
-    doc.set_metadata(
-        {
-            "title": "天津城建大学生存手册（国内就业版）",
-            "author": "SurviveTCUManual 开源共建社区",
-            "subject": "天津城建大学本科生国内就业与校园生存指南",
-            "keywords": "天津城建大学,生存手册,国内就业,海河英才,京津冀,TCU",
-            "creator": "SurviveTCUManual Build Pipeline (Pandoc + Chrome + PyMuPDF)",
-        }
-    )
-
-    doc.subset_fonts()
-    doc.save(pdf_out, garbage=4, deflate=True)
-    doc.close()
+        doc.subset_fonts()
+        doc.save(pdf_out, garbage=4, deflate=True)
 
 
 def main() -> None:
