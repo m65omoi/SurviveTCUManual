@@ -1,0 +1,10 @@
+node_modules/
+_book/
+scripts/
+.github/
+COMPLETE_MANUAL.md
+SurviveTCUManual.pdf
+SurviveTCUManual.epub
+package.json
+package-lock.json
+.gitignore
